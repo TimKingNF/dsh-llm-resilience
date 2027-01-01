@@ -94,7 +94,7 @@ fallback/auto
 
 ## 安装
 
-要求：DSH `0.2.1-rc.x` / `0.2.2-rc.x`、Node.js 20+。
+要求：DSH `>=0.2.1-0 <0.5.0-0`（含 0.3.x 与 0.4.0 全预发布线）、Node.js 20+。
 
 ### 从 npm 安装
 
@@ -111,8 +111,10 @@ dsh plugin --profile web add "$PWD"
 ```
 
 包本身是 bundle（`dsh.bundle.patch`），`llm-fallback` entry 已由 bundle 挂载。**覆盖这个
-entry**，不要再 `insert` 一份。在 `$DSH_HOME/profiles/<profile>/cordis.patch.yml` 里整体
-替换 `config`：
+entry**，不要再 `insert` 一份。前提是包保留在 profile 的 `dsh.profile.bundles` 中（
+`dsh plugin add` 会自动加入）；若手动把它从 `bundles` 移除，bundle 自带的 `insert` 不再
+执行，下面的覆盖会因找不到 entry 而报 `patch: entry "llm-fallback" not found` 并被跳过。
+在 `$DSH_HOME/profiles/<profile>/cordis.patch.yml` 里整体替换 `config`：
 
 ```yaml
 - id: llm-fallback
@@ -365,7 +367,7 @@ provider**（指向 `127.0.0.1`，不产生真实 API 调用），然后让链�
 
 ## 兼容与迁移
 
-- DSH `0.2.1-rc.x` / `0.2.2-rc.x`（`engines.dsh` 为 `>=0.2.1-0 <0.3.0-0`）、Node.js 20+。
+- DSH `>=0.2.1-0 <0.5.0-0`（含 `0.3.x` 与 `0.4.0-rc.x`）、Node.js 20+。
 - **0.5.0 从 `dsh-llm-fallback` 改名。** profile entry id 保持 `llm-fallback`，设置和已有
   patch 继续可用；把 `name:` 字段改成 `@magic6/dsh-llm-resilience` 即可。
 - 默认熔断状态文件移到 `$DSH_HOME/storages/llm-resilience/state.json`；想继续用旧文件就显式

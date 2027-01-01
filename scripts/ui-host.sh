@@ -54,6 +54,14 @@ start() {
   export DSH_HOME="$WORK/home"
   # 内置 deepseek provider 缺 key 会挡住启动，与设置页无关；假 provider 认 FAKE_KEY。
   export DEEPSEEK_API_KEY=dummy FAKE_KEY=dummy
+  # DSH 0.4.0 的默认工作区建在 Documents/deepseek-harness/default-workspace：Linux 上
+  # 走 `xdg-user-dir DOCUMENTS`，若 Documents 缺失或等于 $HOME 会拒绝自动建区，停在
+  # 「选择一个工作区开始」导致 session 作用域的模型选择器不渲染。给隔离宿主一个位于
+  # $WORK 内的 HOME 与 user-dirs.dirs，让它原生建出默认工作区，pnpm store 也落在 $WORK 内。
+  export HOME="$WORK/user-home"
+  export XDG_CONFIG_HOME="$HOME/.config"
+  mkdir -p "$HOME/Documents" "$XDG_CONFIG_HOME"
+  printf 'XDG_DOCUMENTS_DIR="$HOME/Documents"\n' > "$XDG_CONFIG_HOME/user-dirs.dirs"
 
   # 先让 dsh 生成 profile 骨架，再装插件、写补丁层。
   ( cd "$WORK" && "$DSH_BIN" --profile "$PROFILE" --dump-config >/dev/null 2>&1 ) || true

@@ -4,6 +4,28 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.6.11] - 2027-01-01
+
+### Fixed & Compatible
+
+- **DSH `0.4.0` compatibility (`0.4.0-rc.1` / `0.4.0-rc.2`)**:
+  - Widened `engines.dsh`, `@deepseek-ai/dsh-llm`, and `@deepseek-ai/dsh-session` peer ranges from `>=0.2.1-0 <0.4.0-0` to `>=0.2.1-0 <0.5.0-0` so DSH `0.4.0` prereleases and stable `0.4.x` pass the host's `includePrerelease` compatibility gate (`0.6.10` was rejected with `installation rejected: Plugin @magic6/dsh-llm-resilience@0.6.10 is incompatible with dsh 0.4.0-rc.2`).
+  - Added `semver` to `devDependencies` and `test/dsh-0.4-contract.test.js`: checks `includePrerelease` range matching across `0.2.2-rc.5` … `0.4.0-rc.2` and rejects `0.5.0-alpha.1`+; asserts the legacy `<0.4.0-0` range does reject `0.4.0-rc.1`/`rc.2`; asserts `cordis.patch.yml` keeps inserting `id: llm-fallback` matching `SETTINGS_ENTRY` (so consumer overrides do not become orphans with `patch: entry "llm-fallback" not found`).
+  - Runtime code in `lib/` is unchanged after source and live checks on `0.4.0-rc.2`: `LlmAdapter` `prepareCall`/`providerRetryPolicy`/reasoning-effort metadata, `agent/request-finish` retry waterfall, `appendPluginRecord` fallback to `@deepseek-ai/dsh-session-store` (`plugin:llm-fallback` records with `ignorable: true`), `ctx.connection.fetch.register` routes, and all client slots (`settings.section`, `plugins.bundle.config`, `plugins.detail.actions`, `settings.models.footer`, `conversation.input.model.options`) remain compatible.
+  - Test fixtures adapted for `0.4.0` (`scripts/ui-host.sh`, `scripts/ui-shot.mjs`): isolated UI host now uses a writable `HOME` with `user-dirs.dirs` `XDG_DOCUMENTS_DIR` so DSH `0.4.0`'s native default-workspace creation succeeds (on Linux it refuses `$HOME` itself as Documents and otherwise stays on the workspace picker), and the preview-notice dismiss helper waits for the asynchronously mounted `继续`/`Continue` button.
+  - Docs: `README.md` / `README.en.md` now state `>=0.2.1-0 <0.5.0-0` and note that overrides require the package to stay in `dsh.profile.bundles`; aligned `README.en.md` probe `maxTokens` example from `1` to `256` to match `README.md`.
+- **Verification**: **168/168** unit tests pass (including clean `npm install` CI copy), and **15/15** isolated DSH `0.4.0-rc.2` E2E scenarios pass (14 default scenarios + V4 cold-read gate: 19 session logs, 0 corrupt). All 14 default scenarios were also verified passing against DSH `0.3.0-rc.5`. On `0.4.0-rc.2`, `plugin:llm-fallback` records were confirmed persisted in zstd session logs (`8` records, all `ignorable: true`), `GET /api/llm-resilience/status` returned `200` with `ok: true`, and the browser UI suite passed **4/4** language × theme groups on real Chrome (0 console errors, full edit/discard/save/reload/restore flow).
+
+### 修复与兼容（中文）
+
+- **兼容 DSH `0.4.0`（`0.4.0-rc.1` / `0.4.0-rc.2`）**：
+  - 将 `engines.dsh`、`@deepseek-ai/dsh-llm`、`@deepseek-ai/dsh-session` peer 上界从 `<0.4.0-0` 放宽到 `<0.5.0-0`（下界仍 `>=0.2.1-0`），使 `0.4.0` 预发布与正式版通过宿主带 `includePrerelease` 的安装门禁（`0.6.10` 原会被拒装并报 `incompatible with dsh 0.4.0-rc.2`）。
+  - 新增 `devDependencies.semver` 与契约测试 `test/dsh-0.4-contract.test.js`：锁定 `includePrerelease` 语义下的放行/拒绝矩阵、防止回退成 `<0.4.0-0` 的假绿，并校验 bundle 自带 `cordis.patch.yml` 插入的 `id: llm-fallback` 与后端 `SETTINGS_ENTRY` 一致（避免 profile 里的覆盖因找不到 entry 被静默跳过）。
+  - `lib/` 运行时代码经源码核对与 `0.4.0-rc.2` 实测后**零改动**：`LlmAdapter` 调用准备与重试策略/思考强度契约、`agent/request-finish` 重试瀑布、`appendPluginRecord`（自动回退到 `@deepseek-ai/dsh-session-store`，`plugin:llm-fallback` 记录带 `ignorable: true`）、HTTP 控制面以及 5 个前端槽位均兼容。
+  - 测试夹具适配 `0.4.0`（`scripts/ui-host.sh`、`scripts/ui-shot.mjs`）：隔离 UI 宿主改用可写 `HOME` 并写入 `user-dirs.dirs` 指定 `XDG_DOCUMENTS_DIR`，使 `0.4.0` 原生默认工作区正常创建（`0.4.0` 在 Linux 上拒绝把 `$HOME` 本身当 Documents 目录，否则会停在「选择一个工作区开始」不渲染会话模型选择器）；预览版说明弹窗改为等待异步挂载完成后再点「继续」。
+  - 文档：`README.md` / `README.en.md` 更新支持范围并补充「手动把包从 `dsh.profile.bundles` 移除会导致 `insert` 不执行、覆盖报 `not found` 跳过」的前提说明；英文 README 探活 `maxTokens` 示例从 `1` 对齐为 `256`。
+- **验证**：单元测试 **168/168** 通过（含干净目录重新 `npm install` 的 CI 模拟）；DSH `0.4.0-rc.2` 隔离宿主 E2E **15/15** 通过（14 个默认场景 + V4 冷读门禁 19 份日志 0 损坏）；在 DSH `0.3.0-rc.5` 上 14 个默认场景也均单独跑通。实测 `0.4.0-rc.2` 落盘会话日志内含 `plugin:llm-fallback` 记录 8 条且全部 `ignorable: true`，`GET /api/llm-resilience/status` 返回 `200` 且 `ok: true`，真实 Chrome 下 UI 测试 **4/4** 组（中英 × 深浅色）全过（0 控制台报错，增改/放弃/保存/刷新持久化/还原链路通过）。
+
 ## [0.6.10] - 2026-12-24
 
 ### Fixed
