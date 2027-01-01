@@ -110,6 +110,9 @@ const t = {
 
 async function dismissNotice(page) {
 	const cont = page.getByRole('button', { name: /^(Continue|继续)$/ });
+	// DSH 0.4.0 的「预览版说明」在首屏异步挂载，networkidle 时按钮可能还没渲染出来；
+	// 短等其出现再点，没有该弹窗的宿主最多多花这几秒超时后照常继续。
+	await cont.first().waitFor({ state: 'visible', timeout: 4000 }).catch(() => {});
 	if (await cont.count()) {
 		await cont.first().click();
 		await page.waitForTimeout(400);

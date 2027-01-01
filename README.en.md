@@ -105,7 +105,7 @@ you can build the chain in the settings page first, then enable it.
 
 ## Install
 
-Requirements: DSH `0.2.1-rc.x` / `0.2.2-rc.x`, Node.js 20+.
+Requirements: DSH `>=0.2.1-0 <0.5.0-0` (including 0.3.x and the 0.4.0 prerelease line), Node.js 20+.
 
 ### From npm
 
@@ -122,7 +122,10 @@ dsh plugin --profile web add "$PWD"
 ```
 
 The package is a bundle (`dsh.bundle.patch`), so the `llm-fallback` entry is already mounted
-by the bundle. **Override that entry** — do not `insert` a second one. In
+by the bundle. **Override that entry** — do not `insert` a second one. The package must stay
+listed in `dsh.profile.bundles` (maintained automatically by `dsh plugin add`); removing it
+from `bundles` skips the bundle's `insert`, so an override fails with
+`patch: entry "llm-fallback" not found` and is dropped. In
 `$DSH_HOME/profiles/<profile>/cordis.patch.yml`, replacing the whole `config`:
 
 ```yaml
@@ -152,7 +155,7 @@ by the bundle. **Override that entry** — do not `insert` a second one. In
         enabled: true
         background: false
         timeoutMs: 10000
-        maxTokens: 1
+        maxTokens: 256
         prompt: 'ping'
       stateFile: '$DSH_HOME/storages/llm-resilience/state.json'
     limits:
@@ -386,7 +389,7 @@ with what budget**. See [e2e/README.md](e2e/README.md) for the scenario list.
 
 ## Compatibility and migration
 
-- DSH `0.2.1-rc.x` / `0.2.2-rc.x` (`engines.dsh` is `>=0.2.1-0 <0.3.0-0`), Node.js 20+.
+- DSH `>=0.2.1-0 <0.5.0-0` (including `0.3.x` and `0.4.0-rc.x`), Node.js 20+.
 - **Renamed from `dsh-llm-fallback` in 0.5.0.** The profile entry id remains `llm-fallback`,
   so settings and existing patches keep working; update the `name:` field to
   `@magic6/dsh-llm-resilience`.
